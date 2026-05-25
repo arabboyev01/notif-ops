@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum NotificationType {
+  transactional_email
+  marketing_email
+  transactional_sms
+  marketing_sms
+  marketing_push
+}
+
+enum Channel {
+  email
+  sms
+  messenger
+  push
+}
+
+enum Region {
+  US
+  EU
+  ASIA
+  GLOBAL
+}
+
+enum PolicyDecision {
+  allow
+  deny
+}
+
+model DefaultPreference {
+  id               String           @id @default(uuid())
+  notificationType NotificationType @unique
+  channel          Channel
+  isEnabled        Boolean          @default(true)
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([notificationType, channel])
+}
+
+model UserPreference {
+  id               String           @id @default(uuid())
+  userId           String
+  notificationType NotificationType
+  channel          Channel
+  isEnabled        Boolean
+  updatedAt        DateTime         @updatedAt
+
+  @@unique([userId, notificationType, channel])
+  @@index([userId])
+}
+
+model UserQuietHours {
+  id        String   @id @default(uuid())
+  userId    String   @unique
+  startHour Int
+  startMin  Int
+  endHour   Int
+  endMin    Int
+  timezone  String
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model GlobalPolicy {
+  id               String           @id @default(uuid())
+  region           Region
+  notificationType NotificationType
+  channel          Channel
+  decision         PolicyDecision   @default(deny)
+  reason           String
+  createdAt        DateTime         @default(now())
+
+  @@unique([region, notificationType, channel])
+  @@index([region])
+}
